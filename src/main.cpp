@@ -2,6 +2,7 @@
 #include <iostream>
 
 #include "TwoLinkArm.hpp"
+#include "PDController.hpp"
 
 Eigen::Vector4d rk4Step(const TwoLinkArm& arm,const Eigen::Vector4d& state,const Eigen::Vector2d& tau, double dt) {
   Eigen::Vector4d k1 = arm.dynamics(state, tau);
@@ -28,8 +29,16 @@ int main() {
   Eigen::Vector4d state;
   state << 1.0, -0.5, 0.0, 0.0;
 
-  Eigen::Vector2d tau;
-  tau << 0.0, 0.0;
+  Eigen::Vector2d q_ref;
+  q_ref << 0.5, 0.5;
+
+  Eigen::Vector2d kp;
+  kp << 40.0, 25.0;
+
+  Eigen::Vector2d kd;
+  kd << 8.0, 5.0;
+
+  PDController controller(arm, q_ref, kp, kd);
 
   std::ofstream log("../data/simulation.csv");
 
@@ -46,25 +55,8 @@ int main() {
     Eigen::Vector2d q;
     q << state(0), state(1);
 
-    Eigen::Vector2d dq;
-    dq << state(2), state(3);
 
-    Eigen::Vector2d q_des;
-    q_des << 0.5, 0.5;
-
-    Eigen::Vector2d dq_des;
-    dq_des << 0.0, 0.0;
-
-    Eigen::Vector2d Kp;
-    Kp << 40.0, 25.0;
-
-    Eigen::Vector2d Kd;
-    Kd << 8.0, 5.0;
-
-    Eigen::Vector2d e = q_des - q;
-    Eigen::Vector2d de = dq_des - dq;
-
-    tau = Kp.cwiseProduct(e) + Kd.cwiseProduct(de) + arm.gravity(q);
+    auto tau = controller.compute(state);
     Eigen::Vector2d ee = arm.forwardKinematics(q);
 
     log << t << "," << state(0) << "," << state(1) << "," << state(2) << ","

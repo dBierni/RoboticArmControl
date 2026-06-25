@@ -9,6 +9,7 @@ find_package(Eigen3 REQUIRED)
 
 add_library(robotic_arm_control
     src/TwoLinkArm.cpp
+    src/PDController.cpp
 )
 
 target_include_directories(robotic_arm_control

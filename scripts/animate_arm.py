@@ -1,9 +1,17 @@
+import sys
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
 import numpy as np
 
-df = pd.read_csv("../data/simulation.csv")
+controller = "pd"
+
+if len(sys.argv) > 1:
+    controller = sys.argv[1]
+
+input_file = f"../data/{controller}.csv"
+
+df = pd.read_csv(input_file)
 
 q1 = df["q1"].values
 q2 = df["q2"].values
@@ -25,7 +33,7 @@ ax.set_xlim(-reach, reach)
 ax.set_ylim(-reach, reach)
 ax.set_aspect("equal")
 ax.grid(True)
-ax.set_title("Two-Link Arm Simulation")
+ax.set_title(f"Two-Link Arm Simulation ({controller.upper()})")
 ax.set_xlabel("x [m]")
 ax.set_ylabel("y [m]")
 
@@ -76,6 +84,7 @@ anim = FuncAnimation(
     interval=40
 )
 
-anim.save("../data/two_link_arm.gif", writer=PillowWriter(fps=25))
+output_file = f"../data/{controller}_two_link_arm.gif"
+anim.save(output_file, writer=PillowWriter(fps=25))
 
-print("Saved ../data/two_link_arm.gif")
+print(f"Saved {output_file}")

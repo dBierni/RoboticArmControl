@@ -4,7 +4,7 @@
 #include <iostream>
 #include <stdexcept>
 namespace {} // namespace
-Eigen::Vector2d MPC::clampDeviation( const Eigen::Vector2d& deltaTorque) const {
+Eigen::Vector2d MPC::clampDeviation(const Eigen::Vector2d &deltaTorque) const {
   Eigen::Vector2d result;
 
   for (int joint = 0; joint < 2; ++joint) {
@@ -12,7 +12,8 @@ Eigen::Vector2d MPC::clampDeviation( const Eigen::Vector2d& deltaTorque) const {
 
     const double maximumDeviation = u_max_ - u_operating_(joint);
 
-    result(joint) = std::clamp(deltaTorque(joint),minimumDeviation,maximumDeviation);
+    result(joint) =
+        std::clamp(deltaTorque(joint), minimumDeviation, maximumDeviation);
   }
 
   return result;
@@ -81,10 +82,8 @@ void MPC::setModel(const Eigen::Matrix4d &Ad,const Eigen::Matrix<double, 4, 2> &
   affine_offset_ = affine_offset;
   u_operating_ = u_operating;
 
-
   std::fill(U_.begin(), U_.end(), Eigen::Vector2d::Zero());
   model_initialized_ = true;
-
 }
 Eigen::Vector2d MPC::clamp(const Eigen::Vector2d &u) const {
   Eigen::Vector2d result;
@@ -95,9 +94,7 @@ Eigen::Vector2d MPC::clamp(const Eigen::Vector2d &u) const {
   return result;
 }
 
-std::vector<Eigen::Vector4d>
-MPC::rollout(const Eigen::Vector4d &x0,
-             const std::vector<Eigen::Vector2d> &U) const {
+std::vector<Eigen::Vector4d>MPC::rollout(const Eigen::Vector4d &x0, const std::vector<Eigen::Vector2d> &U) const {
   if (!model_initialized_) {
     throw std::runtime_error("MPC model has not been initialized");
   }
@@ -148,41 +145,43 @@ double MPC::computeCost(const Eigen::Vector4d &x0, const std::vector<Eigen::Vect
 
   return cost;
 }
-
-Eigen::Vector2d MPC::solve(const Eigen::Vector4d &x0, int iterations, double alpha) {
+Eigen::Vector2d MPC::solve(const Eigen::Vector4d& x0,int iterations,double alpha) {
   if (!model_initialized_) {
-    throw std::runtime_error("MPC model has not been initialized");
+    throw std::runtime_error(
+        "MPC model has not been initialized");
   }
 
   if (iterations <= 0) {
-    throw std::invalid_argument("MPC iterations must be positive");
+    throw std::invalid_argument(
+        "MPC iterations must be positive");
   }
 
   if (alpha <= 0.0) {
-    throw std::invalid_argument("MPC alpha must be positive");
+    throw std::invalid_argument(
+        "MPC alpha must be positive");
   }
 
-  const double eps = 1e-4;
   for (int iter = 0; iter < iterations; ++iter) {
-    std::vector<Eigen::Vector2d> gradient(static_cast<std::size_t>(horizon_),
-                                          Eigen::Vector2d::Zero());
+    const std::vector<Eigen::Vector4d> X = rollout(x0, U_);
+
+    std::vector<Eigen::Vector4d> lambda( static_cast<std::size_t>(horizon_ + 1), Eigen::Vector4d::Zero());
+
+    lambda[static_cast<std::size_t>(horizon_)] = 2.0 * Q_ * (X.back() - x_ref_);
+
+    for (int k = horizon_ - 1; k >= 0; --k) {
+      const std::size_t index = static_cast<std::size_t>(k);
+
+      const Eigen::Vector4d trackingError = X[index] - x_ref_;
+
+      lambda[index] =2.0 * Q_ * trackingError + Ad_.transpose() * lambda[index + 1];
+    }
+
+    std::vector<Eigen::Vector2d> gradient(static_cast<std::size_t>(horizon_),Eigen::Vector2d::Zero());
 
     for (int k = 0; k < horizon_; ++k) {
       const std::size_t index = static_cast<std::size_t>(k);
 
-      for (int joint = 0; joint < 2; ++joint) {
-        std::vector<Eigen::Vector2d> U_plus = U_;
-        std::vector<Eigen::Vector2d> U_minus = U_;
-
-        U_plus[index](joint) += eps;
-        U_minus[index](joint) -= eps;
-
-        const double costPlus = computeCost(x0, U_plus);
-
-        const double costMinus = computeCost(x0, U_minus);
-
-        gradient[index](joint) = (costPlus - costMinus) / (2.0 * eps);
-      }
+      gradient[index] =2.0 * R_ * U_[index] + Bd_.transpose() * lambda[index + 1];
     }
 
     for (int k = 0; k < horizon_; ++k) {
@@ -195,7 +194,5 @@ Eigen::Vector2d MPC::solve(const Eigen::Vector4d &x0, int iterations, double alp
 
   const Eigen::Vector2d deltaTorque = U_.front();
 
-  const Eigen::Vector2d torque = clamp(u_operating_ + deltaTorque);
-
-  return torque;
+  return clamp(u_operating_ + deltaTorque);
 }

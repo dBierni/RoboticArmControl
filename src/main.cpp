@@ -92,11 +92,11 @@ int main(int argc, char **argv) {
       const double mpc_dt = dt * update_steps;
 
       const int horizon = 20;
-      const int iterations = 100;
+      const int iterations = 50;
 
       const double torque_min = -15.0;
       const double torque_max = 15.0;
-      const double alpha = 1e-4;
+      const double alpha = 2e-4;
 
       MPC mpc(Q, R, x_ref, u_eq, horizon, torque_min, torque_max);
 
@@ -130,12 +130,8 @@ int main(int argc, char **argv) {
       state = rk4Step(arm, state, tau, dt);
     }
   std::cout << "Final state: " << state.transpose() << '\n';
-
   std::cout << "Reference:   " << x_ref.transpose() << '\n';
-
-  std::cout << "Final error: "
-            << (state - x_ref).transpose()
-            << '\n';
+  std::cout << "Final error: " << (state - x_ref).transpose() << '\n';
     log.close();
 
     std::cout << "Wrote " << filename << "\n";

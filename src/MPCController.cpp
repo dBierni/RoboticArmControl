@@ -3,7 +3,7 @@
 #include <utility>
 #include <iostream>
 #include "Linearizer.hpp"
-
+#include <chrono>
 namespace {
 Eigen::Vector4d rk4Step(const TwoLinkArm &arm, const Eigen::Vector4d &state,
                         const Eigen::Vector2d &tau, double dt) {
@@ -39,8 +39,13 @@ Eigen::Vector2d MPCController::compute(const Eigen::Vector4d &state) {
 
     mpc_.setModel(Ad, Bd, affine_offset, u_operating);
 
+    const auto start = std::chrono::high_resolution_clock::now();
+
     last_tau_ = mpc_.solve(state, iterations_, alpha_);
-    // std::cout << "Current state: " << state.transpose() << '\n';
+
+    const auto end = std::chrono::high_resolution_clock::now();
+
+    std::cout << "solve time = "<< std::chrono::duration<double, std::milli>(end - start).count() << " ms\n";// std::cout << "Current state: " << state.transpose() << '\n';
     // std::cout << "--------------------------------\n";
     //
     // std::cout << "State:        " << state.transpose() << '\n';

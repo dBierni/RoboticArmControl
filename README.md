@@ -325,4 +325,4 @@ The plots should not be interpreted as a universal ranking of the controllers. T
 
 ## License
 
-Add the repository license here, for example MIT, BSD-3-Clause or Apache-2.0.
+This project is licensed under the MIT License
